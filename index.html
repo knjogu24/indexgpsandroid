@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Telematics Mobile Monitor</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        /* Modern Android/Material Design Theme */
+        :root {
+            --primary: #2196F3;       /* Android Material Blue */
+            --bg-light: #f7f9fc;
+            --card-bg: #ffffff;
+            --text-main: #202124;     /* Google Dark Text */
+            --text-sub: #5f6368;      /* Google Muted Gray */
+            --danger: #ea4335;        /* Material Red */
+            --success: #34a853;       /* Material Green */
+            --warning: #fbbc05;       /* Material Yellow */
+        }
+
+        body, html { margin: 0; padding: 0; font-family: 'Roboto', 'Segoe UI', sans-serif; height: 100%; background: var(--bg-light); color: var(--text-main); overflow: hidden; }
+        
+        #app-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+        
+        /* Dynamic Screen Content Wrapper */
+        #content-area { flex-grow: 1; position: relative; width: 100%; height: calc(100vh - 65px); }
+        
+        /* View Panel Controller States */
+        .app-view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; }
+        .app-view.active { display: block; }
+        
+        /* Tab 1: Fullscreen Mobile Map */
+        #map { width: 100%; height: 100%; }
+
+        /* Tab 2: Android Card Style Stats Panel */
+        #view-stats { padding: 16px; box-sizing: border-box; overflow-y: auto; background: var(--bg-light); }
+        .app-header { font-size: 20px; font-weight: 500; margin: 8px 0 16px 4px; color: var(--text-main); }
+        .android-card { background: var(--card-bg); padding: 16px; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06); margin-bottom: 12px; display: flex; flex-direction: column; }
+        .card-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-sub); margin-bottom: 4px; }
+        .card-value { font-size: 18px; font-weight: 500; }
+        .large-metric { font-size: 32px; font-weight: 700; color: var(--primary); }
+        
+        /* Tab 3: Scrolling Google Sheet Container */
+        #view-sheet iframe { width: 100%; height: 100%; border: none; }
+
+        /* Android Material Bottom Navigation Bar */
+        #bottom-nav { height: 65px; background: var(--card-bg); display: flex; border-top: 1px solid #e0e0e0; box-shadow: 0 -2px 10px rgba(0,0,0,0.03); z-index: 9999; }
+        .nav-tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: none; border: none; color: var(--text-sub); font-size: 12px; font-weight: 500; cursor: pointer; transition: color 0.2s ease; }
+        .nav-tab .tab-icon { font-size: 20px; margin-bottom: 4px; opacity: 0.7; }
+        .nav-tab.active { color: var(--primary); }
+        .nav-tab.active .tab-icon { opacity: 1; transform: scale(1.1); }
+        
+        /* Dynamic System Badges */
+        .badge-safe { color: var(--success); font-weight: bold; }
+        .badge-danger { color: var(--danger); font-weight: bold; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="app-shell">
+        
+        <div id="content-area">
+            
+            <div id="view-map" class="app-view active"></div>
+            
+            <div id="view-stats" class="app-view">
+                <div class="app-header">Vehicle Live Diagnostics</div>
+                
+                <div class="android-card">
+                    <span class="card-label">⚡ Live Speed Readout</span>
+                    <div><span id="speed" class="large-metric">0.0</span> <span style="font-size:16px; font-weight:500; color:var(--text-sub);">km/h</span></div>
+                </div>
+
+                <div class="android-card">
+                    <span class="card-label">🚨 Hardware Alert Matrix</span>
+                    <span id="violation" class="badge-safe">SYSTEM CLEAN</span>
+                </div>
+
+                <div class="android-card">
+                    <span class="card-label">⚠️ Current Behavior Status</span>
+                    <span id="behavior" class="card-value">NORMAL</span>
+                </div>
+
+                <div class="android-card">
+                    <span class="card-label">📊 Lifetime Cumulative Incidents</span>
+                    <span id="totalVio" class="card-value" style="color: #e67e22;">0 Alerts</span>
+                </div>
+
+                <div class="android-card">
+                    <span class="card-label">📡 Last Database Ping</span>
+                    <span id="timestamp" class="card-value" style="font-size:14px;">Awaiting connection...</span>
+                </div>
+
+                <div class="android-card">
+                    <span class="card-label">🌐 Precision Coordinates</span>
+                    <span class="card-value" style="font-family: monospace; font-size: 14px;">Lat: <span id="lat">0.00000</span><br>Lng: <span id="lng">0.00000</span></span>
+                </div>
+            </div>
+            
+            <div id="view-sheet" class="app-view">
+                
+                <iframe src="https://docs.google.com/spreadsheets/d/e/2PACX-1vSJMi5OWI-kreFbKvri9kOC8cjNIbpX_njuAVEhnLXYW5P-DuQ_ETrXdbcOGS3mrST8m2nMXln83BML/pubhtml?widget=true&amp;headers=false"></iframe>
+            </div>
+            
+        </div>
+
+        <nav id="bottom-nav">
+            <button class="nav-tab active" onclick="switchView('view-map', this)">
+                <div class="tab-icon">🗺️</div>
+                <div>Live Map</div>
+            </button>
+            <button class="nav-tab" onclick="switchView('view-stats', this)">
+                <div class="tab-icon">📊</div>
+                <div>Metrics</div>
+            </button>
+            <button class="nav-tab" onclick="switchView('view-sheet', this)">
+                <div class="tab-icon">📄</div>
+                <div>Sheet Logs</div>
+            </button>
+        </nav>
+        
+    </div>
+
+    <script>
+        // Setup Map Engine Layer using CARTO mobile-friendly styling
+        var map = L.map('map', {zoomControl: false}).setView([0, 0], 2); 
+        L.control.zoom({ position: 'topright' }).addTo(map); // Shove zoom tools out of thumb space
+        
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '© CARTO', maxZoom: 19
+        }).addTo(map);
+
+        var marker = L.circleMarker([0, 0], { color: '#2196F3', fillColor: '#2196F3', fillOpacity: 0.4, weight: 3, radius: 12 }).addTo(map);
+        var firstLoad = true;
+
+        
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz2hw4ABK40AAGmF1VW1U0MBX6KrW1EIahRwt5_Pl8bG9ZSPjo3PukFZCOTpSmkNm4n/exec";
+
+        // Navigation Manager Script
+        function switchView(viewId, targetTab) {
+            // Drop visibility on all panels
+            document.querySelectorAll('.app-view').forEach(view => view.classList.remove('active'));
+            // Remove highlighting active styling from buttons
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+            
+            // Activate target view selection
+            document.getElementById(viewId).classList.add('active');
+            targetTab.classList.add('active');
+            
+            // Critical fix: If user clicks Map tab, force Leaflet engine to recalculate full width
+            if(viewId === 'view-map') {
+                setTimeout(() => { map.invalidateSize(); }, 50);
+            }
+        }
+
+        function fetchLiveTelemetry() {
+            fetch(SCRIPT_URL)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.lat && data.lng) {
+                        var pos = [data.lat, data.lng];
+                        marker.setLatLng(pos);
+                        
+                        var cleanTime = new Date(data.timestamp).toLocaleString();
+                        
+                        // Parse numbers seamlessly directly to Card DOM nodes
+                        document.getElementById('timestamp').innerText = cleanTime;
+                        document.getElementById('lat').innerText = Number(data.lat).toFixed(5);
+                        document.getElementById('lng').innerText = Number(data.lng).toFixed(5);
+                        document.getElementById('speed').innerText = Number(data.spd).toFixed(1);
+                        document.getElementById('behavior').innerText = data.beh;
+                        document.getElementById('totalVio').innerText = data.totalVio + " Alerts Logged";
+
+                        var vioElement = document.getElementById('violation');
+                        if (data.vio == 1) {
+                            vioElement.innerText = "CRITICAL SPEEDING VIOLATION";
+                            vioElement.className = "badge-danger";
+                        } else {
+                            vioElement.innerText = "VEHICLE SYSTEM CLEAN";
+                            vioElement.className = "badge-safe";
+                        }
+
+                        if (firstLoad) {
+                            map.setView(pos, 16);
+                            firstLoad = false;
+                        }
+                    }
+                })
+                .catch(err => console.error("Sync Error: ", err));
+        }
+
+        // Keep Background Fetch Engines Running
+        setInterval(fetchLiveTelemetry, 5000);
+        fetchLiveTelemetry();
+        
+        // Auto-refresh the embedded sheet data iframe every 20 seconds
+        setInterval(function() {
+            var iframe = document.querySelector('iframe');
+            if (iframe) iframe.src = iframe.src;
+        }, 20000);
+    </script>
+</body>
+</html>
