@@ -1,228 +1,93 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Telematics Mobile Monitor</title>
-    
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Telematics Hub - Terminal Index</title>
     <style>
-        /* Modern Android/Material Design Theme */
-        :root {
-            --primary: #2196F3;       /* Android Material Blue */
-            --bg-light: #f7f9fc;
-            --card-bg: #ffffff;
-            --text-main: #202124;     /* Google Dark Text */
-            --text-sub: #5f6368;      /* Google Muted Gray */
-            --danger: #ea4335;        /* Material Red */
-            --success: #34a853;       /* Material Green */
-            --warning: #fbbc05;       /* Material Yellow */
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background-color: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; }
+        
+        /* Navigation Compliance Bar */
+        #nav-header { background-color: #1e293b; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 25px; border-bottom: 2px solid #334155; width: 100%; }
+        .nav-logo { color: #38bdf8; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; font-size: 18px; }
+        .nav-links a { color: #cbd5e1; text-decoration: none; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 4px; transition: all 0.2s; }
+        .nav-links a:hover { background-color: #334155; color: #fff; }
+        .nav-links a.active { background-color: #38bdf8; color: #0f172a; }
 
-        body, html { margin: 0; padding: 0; font-family: 'Roboto', 'Segoe UI', sans-serif; height: 100%; background: var(--bg-light); color: var(--text-main); overflow: hidden; }
+        /* Document Container Placement */
+        .main-content { flex-grow: 1; display: flex; justify-content: center; align-items: center; padding: 40px 20px; }
+        .container { max-width: 800px; width: 100%; background-color: #1e293b; border-radius: 12px; padding: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid #334155; }
+        header { text-align: center; margin-bottom: 35px; border-bottom: 1px solid #334155; padding-bottom: 20px; }
+        h1 { color: #38bdf8; font-size: 26px; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px; }
+        p.subtitle { color: #94a3b8; font-size: 14px; }
         
-        #app-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+        .grid-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 35px; }
+        .info-panel { background-color: #0f172a; padding: 20px; border-radius: 8px; border: 1px solid #334155; }
+        h3 { color: #38bdf8; font-size: 15px; margin-bottom: 12px; text-transform: uppercase; border-left: 3px solid #38bdf8; padding-left: 8px; }
         
-        /* Dynamic Screen Content Wrapper */
-        #content-area { 
-    position: absolute; 
-    top: 0; 
-    left: 0; 
-    width: 100%; 
-    bottom: 65px; /* Stops exactly where the nav bar begins */
-    overflow: hidden;
-}
-        #bottom-nav { 
-    position: fixed; 
-    bottom: 0; 
-    left: 0; 
-    width: 100%; 
-    height: 65px; 
-    background: var(--card-bg); 
-    display: flex; 
-    border-top: 1px solid #e0e0e0; 
-    box-shadow: 0 -2px 10px rgba(0,0,0,0.1); 
-    z-index: 9999; 
-    padding-bottom: env(safe-area-inset-bottom); /* Protects against rounded screen corners/notches */
-}
-        /* View Panel Controller States */
-        .app-view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; }
-        .app-view.active { display: block; }
-        
-        /* Tab 1: Fullscreen Mobile Map */
-        #map { width: 100%; height: 100%; }
+        ul { list-style-type: none; }
+        li { font-size: 14px; margin-bottom: 8px; color: #cbd5e1; display: flex; justify-content: space-between; }
+        li span.spec-val { font-family: monospace; color: #38bdf8; font-weight: bold; }
 
-        /* Tab 2: Android Card Style Stats Panel */
-        #view-stats { padding: 16px; box-sizing: border-box; overflow-y: auto; background: var(--bg-light); }
-        .app-header { font-size: 20px; font-weight: 500; margin: 8px 0 16px 4px; color: var(--text-main); }
-        .android-card { background: var(--card-bg); padding: 16px; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06); margin-bottom: 12px; display: flex; flex-direction: column; }
-        .card-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-sub); margin-bottom: 4px; }
-        .card-value { font-size: 18px; font-weight: 500; }
-        .large-metric { font-size: 32px; font-weight: 700; color: var(--primary); }
+        .action-zone { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        .btn-primary { display: inline-block; background-color: #38bdf8; color: #0f172a; padding: 14px 35px; border-radius: 6px; font-weight: bold; text-decoration: none; text-transform: uppercase; font-size: 15px; transition: all 0.2s ease; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3); }
+        .btn-primary:hover { background-color: #0ea5e9; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4); }
         
-        /* Tab 3: Scrolling Google Sheet Container */
-        #view-sheet iframe { width: 100%; height: 100%; border: none; }
-
-        
-        
-        .nav-tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: none; border: none; color: var(--text-sub); font-size: 12px; font-weight: 500; cursor: pointer; transition: color 0.2s ease; }
-        .nav-tab .tab-icon { font-size: 20px; margin-bottom: 4px; opacity: 0.7; }
-        .nav-tab.active { color: var(--primary); }
-        .nav-tab.active .tab-icon { opacity: 1; transform: scale(1.1); }
-        
-        /* Dynamic System Badges */
-        .badge-safe { color: var(--success); font-weight: bold; }
-        .badge-danger { color: var(--danger); font-weight: bold; animation: pulse 1.5s infinite; }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        footer { margin-top: 30px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #334155; padding-top: 15px; }
     </style>
 </head>
 <body>
 
-    <div id="app-shell">
-        
-        <div id="content-area">
-            
-            <div id="view-map" class="app-view active">
-            <div id="map"></div>
-            </div>
-            
-            <div id="view-stats" class="app-view">
-                <div class="app-header">Vehicle Live Diagnostics</div>
-                
-                <div class="android-card">
-                    <span class="card-label">⚡ Live Speed Readout</span>
-                    <div><span id="speed" class="large-metric">0.0</span> <span style="font-size:16px; font-weight:500; color:var(--text-sub);">km/h</span></div>
-                </div>
-
-                <div class="android-card">
-                    <span class="card-label">🚨 Hardware Alert Matrix</span>
-                    <span id="violation" class="badge-safe">SYSTEM CLEAN</span>
-                </div>
-
-                <div class="android-card">
-                    <span class="card-label">⚠️ Current Behavior Status</span>
-                    <span id="behavior" class="card-value">NORMAL</span>
-                </div>
-
-                <div class="android-card">
-                    <span class="card-label">📊 Lifetime Cumulative Incidents</span>
-                    <span id="totalVio" class="card-value" style="color: #e67e22;">0 Alerts</span>
-                </div>
-
-                <div class="android-card">
-                    <span class="card-label">📡 Last Database Ping</span>
-                    <span id="timestamp" class="card-value" style="font-size:14px;">Awaiting connection...</span>
-                </div>
-
-                <div class="android-card">
-                    <span class="card-label">🌐 Precision Coordinates</span>
-                    <span class="card-value" style="font-family: monospace; font-size: 14px;">Lat: <span id="lat">0.00000</span><br>Lng: <span id="lng">0.00000</span></span>
-                </div>
-            </div>
-            
-            <div id="view-sheet" class="app-view">
-                
-                <iframe src="https://docs.google.com/spreadsheets/d/e/2PACX-1vSJMi5OWI-kreFbKvri9kOC8cjNIbpX_njuAVEhnLXYW5P-DuQ_ETrXdbcOGS3mrST8m2nMXln83BML/pubhtml?widget=true&amp;headers=false"></iframe>
-            </div>
-            
+    <nav id="nav-header">
+        <div class="nav-logo">Telematics Terminal</div>
+        <div class="nav-links">
+            <a href="index.html" class="active">System Index</a>
+            <a href="dashboard.html">Live Dashboard</a>
         </div>
+    </nav>
 
-        <nav id="bottom-nav">
-            <button class="nav-tab active" onclick="switchView('view-map', this)">
-                <div class="tab-icon">🗺️</div>
-                <div>Live Map</div>
-            </button>
-            <button class="nav-tab" onclick="switchView('view-stats', this)">
-                <div class="tab-icon">📊</div>
-                <div>Metrics</div>
-            </button>
-            <button class="nav-tab" onclick="switchView('view-sheet', this)">
-                <div class="tab-icon">📄</div>
-                <div>Sheet Logs</div>
-            </button>
-        </nav>
-        
+    <div class="main-content">
+        <div class="container">
+            <header>
+                <h1>GPS Telematics Management Hub</h1>
+                <p class="subtitle">IoT Embedded Transit Infrastructure & Velocity Tracking Interface</p>
+            </header>
+
+            <div class="grid-layout">
+                <div class="info-panel">
+                    <h3>Hardware Specifications</h3>
+                    <ul>
+                        <li>Microcontroller Core: <span class="spec-val">ESP-WROOM-32</span></li>
+                        <li>GPS Tracking Unit: <span class="spec-val">NEO-6M Engine</span></li>
+                        <li>Display Core Matrix: <span class="spec-val">SSD1306 OLED</span></li>
+                        <li>Local Output Driver: <span class="spec-val">Piezo Buzzer</span></li>
+                        <li>Telemetry Bus Protocol: <span class="spec-val">Hardware UART2</span></li>
+                    </ul>
+                </div>
+
+                <div class="info-panel">
+                    <h3>System Threshold Boundaries</h3>
+                    <ul>
+                        <li>Configured Speed Boundary: <span class="spec-val">60.0 km/h</span></li>
+                        <li>Acceleration Spike Cap: <span class="spec-val">+10.0 km/h/s</span></li>
+                        <li>Deceleration Braking Cap: <span class="spec-val">-12.0 km/h/s</span></li>
+                        <li>Cloud Sync Latency Window: <span class="spec-val">12000 ms</span></li>
+                        <li>Display Buffer Update Rate: <span class="spec-val">500 ms</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="action-zone">
+                <p style="color: #cbd5e1; font-size: 14px; margin-bottom: 5px;">Initialize remote monitoring workspace pipelines:</p>
+                <a href="dashboard.html" class="btn-primary">Launch Live Tracking Map</a>
+            </div>
+
+            <footer>
+                Department of Electrical and Electronics Engineering • Kenyatta University Final Year Project
+            </footer>
+        </div>
     </div>
 
-    <script>
-        // Setup Map Engine Layer using CARTO mobile-friendly styling
-        var map = L.map('map', {zoomControl: false}).setView([0, 0], 2); 
-        L.control.zoom({ position: 'topright' }).addTo(map); // Shove zoom tools out of thumb space
-        
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-            attribution: '© CARTO', maxZoom: 19
-        }).addTo(map);
-
-        var marker = L.circleMarker([0, 0], { color: '#2196F3', fillColor: '#2196F3', fillOpacity: 0.4, weight: 3, radius: 12 }).addTo(map);
-        var firstLoad = true;
-
-        
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz2hw4ABK40AAGmF1VW1U0MBX6KrW1EIahRwt5_Pl8bG9ZSPjo3PukFZCOTpSmkNm4n/exec";
-
-        // Navigation Manager Script
-        function switchView(viewId, targetTab) {
-            // Drop visibility on all panels
-            document.querySelectorAll('.app-view').forEach(view => view.classList.remove('active'));
-            // Remove highlighting active styling from buttons
-            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
-            
-            // Activate target view selection
-            document.getElementById(viewId).classList.add('active');
-            targetTab.classList.add('active');
-            
-            // Critical fix: If user clicks Map tab, force Leaflet engine to recalculate full width
-            if(viewId === 'view-map') {
-                setTimeout(() => { map.invalidateSize(); }, 50);
-            }
-        }
-
-        function fetchLiveTelemetry() {
-            fetch(SCRIPT_URL)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.lat && data.lng) {
-                        var pos = [data.lat, data.lng];
-                        marker.setLatLng(pos);
-                        
-                        var cleanTime = new Date(data.timestamp).toLocaleString();
-                        
-                        // Parse numbers seamlessly directly to Card DOM nodes
-                        document.getElementById('timestamp').innerText = cleanTime;
-                        document.getElementById('lat').innerText = Number(data.lat).toFixed(5);
-                        document.getElementById('lng').innerText = Number(data.lng).toFixed(5);
-                        document.getElementById('speed').innerText = Number(data.spd).toFixed(1);
-                        document.getElementById('behavior').innerText = data.beh;
-                        document.getElementById('totalVio').innerText = data.totalVio + " Alerts Logged";
-
-                        var vioElement = document.getElementById('violation');
-                        if (data.vio == 1) {
-                            vioElement.innerText = "CRITICAL SPEEDING VIOLATION";
-                            vioElement.className = "badge-danger";
-                        } else {
-                            vioElement.innerText = "VEHICLE SYSTEM CLEAN";
-                            vioElement.className = "badge-safe";
-                        }
-
-                        if (firstLoad) {
-                            map.setView(pos, 16);
-                            firstLoad = false;
-                        }
-                    }
-                })
-                .catch(err => console.error("Sync Error: ", err));
-        }
-
-        // Keep Background Fetch Engines Running
-        setInterval(fetchLiveTelemetry, 5000);
-        fetchLiveTelemetry();
-        
-        // Auto-refresh the embedded sheet data iframe every 20 seconds
-        setInterval(function() {
-            var iframe = document.querySelector('iframe');
-            if (iframe) iframe.src = iframe.src;
-        }, 20000);
-    </script>
 </body>
 </html>
