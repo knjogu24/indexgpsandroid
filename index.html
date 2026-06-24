@@ -3,177 +3,72 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GPS Telematics Node - Live Dashboard</title>
-    
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    
+    <title>Vehicle Telematics Hub - Terminal Index</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { display: flex; flex-direction: column; height: 100vh; background-color: #f4f6f9; color: #333; overflow: hidden; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background-color: #0f172a; color: #f8fafc; padding: 40px 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
         
-        /* Navigation Bar */
-        #nav-header { background-color: #0f172a; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 25px; border-bottom: 2px solid #334155; z-index: 1001; }
-        .nav-logo { color: #38bdf8; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; font-size: 18px; }
-        .nav-links a { color: #cbd5e1; text-decoration: none; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 4px; transition: all 0.2s; }
-        .nav-links a:hover { background-color: #334155; color: #fff; }
-        .nav-links a.active { background-color: #38bdf8; color: #0f172a; }
+        .container { max-width: 800px; width: 100%; background-color: #1e293b; border-radius: 12px; padding: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid #334155; }
+        header { text-align: center; margin-bottom: 35px; border-bottom: 1px solid #334155; padding-bottom: 20px; }
+        h1 { color: #38bdf8; font-size: 28px; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px; }
+        p.subtitle { color: #94a3b8; font-size: 15px; }
+        
+        .grid-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 35px; }
+        .info-panel { background-color: #0f172a; padding: 20px; border-radius: 8px; border: 1px solid #334155; }
+        h3 { color: #38bdf8; font-size: 16px; margin-bottom: 12px; text-transform: uppercase; border-left: 3px solid #38bdf8; padding-left: 8px; }
+        
+        ul { list-style-type: none; }
+        li { font-size: 14px; margin-bottom: 8px; color: #cbd5e1; display: flex; justify-content: space-between; }
+        li span.spec-val { font-family: monospace; color: #38bdf8; font-weight: bold; }
 
-        /* Main Workspace Layout */
-        #workspace { display: flex; flex-grow: 1; height: calc(100vh - 60px); width: 100%; }
+        .action-zone { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        .btn-primary { display: inline-block; background-color: #38bdf8; color: #0f172a; padding: 14px 35px; border-radius: 6px; font-weight: bold; text-decoration: none; text-transform: uppercase; font-size: 16px; transition: all 0.2s ease; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3); }
+        .btn-primary:hover { background-color: #0ea5e9; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4); }
         
-        /* Sidebar Metrics Panel Layout */
-        #sidebar { width: 350px; background-color: #1e293b; color: #fff; padding: 25px; display: flex; flex-direction: column; gap: 15px; box-shadow: 4px 0 15px rgba(0,0,0,0.2); z-index: 1000; overflow-y: auto; }
-        h2 { font-size: 18px; border-bottom: 2px solid #38bdf8; padding-bottom: 8px; color: #38bdf8; text-transform: uppercase; letter-spacing: 1px; }
-        
-        /* Option Controls (Autoscroll / Auto-Center) */
-        .control-panel { background-color: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; display: flex; align-items: center; gap: 10px; }
-        .control-panel input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #38bdf8; }
-        .control-panel label { font-size: 13px; color: #cbd5e1; cursor: pointer; font-weight: 600; }
-
-        .metric-card { background-color: #0f172a; padding: 14px; border-radius: 8px; border-left: 4px solid #38bdf8; transition: all 0.3s ease; }
-        .metric-card.alarm { border-left-color: #ef4444; background-color: #451a1a; }
-        .label { font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: bold; }
-        .value { font-size: 22px; font-weight: bold; margin-top: 4px; color: #f8fafc; }
-        
-        /* Map Canvas Window */
-        #map-container { flex-grow: 1; position: relative; height: 100%; }
-        #map { height: 100%; width: 100%; }
-        
-        .status-indicator { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: auto; padding-top: 15px; border-top: 1px solid #334155; color: #94a3b8; }
-        .pulse-dot { width: 10px; height: 10px; background-color: #22c55e; border-radius: 50%; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); animation: pulse 1.5s infinite; }
-        
-        @keyframes pulse {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
-            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
-        }
+        footer { margin-top: 30px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #334155; padding-top: 15px; }
     </style>
 </head>
 <body>
 
-    <nav id="nav-header">
-        <div class="nav-logo">Telematics Terminal</div>
-        <div class="nav-links">
-            <a href="index.html">System Index</a>
-            <a href="dashboard.html" class="active">Live Dashboard</a>
-        </div>
-    </nav>
+    <div class="container">
+        <header>
+            <h1>GPS Telematics Management Hub</h1>
+            <p class="subtitle">IoT Embedded Transit Infrastructure & Velocity Tracking Interface</p>
+        </header>
 
-    <div id="workspace">
-        <div id="sidebar">
-            <h2>Tracking Options</h2>
-            
-            <div class="control-panel">
-                <input type="checkbox" id="autoCenterToggle" checked />
-                <label for="autoCenterToggle">Enable Map Auto-Center (Autoscroll)</label>
-            </div>
-
-            <h2>Latest Log Entry</h2>
-            
-            <div class="metric-card">
-                <div class="label">Log Server Timestamp (Latest)</div>
-                <div class="value" style="font-size: 13px; font-family: monospace; color: #38bdf8;" id="timestampValue">AWAITING SYNC...</div>
+        <div class="grid-layout">
+            <div class="info-panel">
+                <h3>Hardware Specifications</h3>
+                <ul>
+                    <li>Microcontroller Core: <span class="spec-val">ESP-WROOM-32</span></li>
+                    <li>GPS Tracking Unit: <span class="spec-val">NEO-6M Engine</span></li>
+                    <li>Display Core Matrix: <span class="spec-val">SSD1306 OLED</span></li>
+                    <li>Local Output Driver: <span class="spec-val">Piezo Buzzer</span></li>
+                    <li>Telemetry Bus Protocol: <span class="spec-val">Hardware UART2</span></li>
+                </ul>
             </div>
 
-            <div class="metric-card" id="speedCard">
-                <div class="label">Current Velocity</div>
-                <div class="value"><span id="speedValue">0.0</span> km/h</div>
-            </div>
-            
-            <div class="metric-card" id="behaviorCard">
-                <div class="label">Driver Behavior Status</div>
-                <div class="value" id="behaviorValue">FETCHING...</div>
-            </div>
-            
-            <div class="metric-card">
-                <div class="label">Coordinates (Lat, Lng)</div>
-                <div class="value" style="font-size: 15px; font-family: monospace;" id="coordValue">0.00000, 0.00000</div>
-            </div>
-
-            <div class="status-indicator">
-                <div class="pulse-dot"></div>
-                <span>Standard Database Pipeline Active</span>
+            <div class="info-panel">
+                <h3>System Threshold Boundaries</h3>
+                <ul>
+                    <li>Configured Speed Boundary: <span class="spec-val">60.0 km/h</span></li>
+                    <li>Acceleration Spike Cap: <span class="spec-val">+10.0 km/h/s</span></li>
+                    <li>Deceleration Braking Cap: <span class="spec-val">-12.0 km/h/s</span></li>
+                    <li>Cloud Sync Latency Window: <span class="spec-val">12000 ms</span></li>
+                    <li>Display Buffer Update Rate: <span class="spec-val">500 ms</span></li>
+                </ul>
             </div>
         </div>
 
-        <div id="map-container">
-            <div id="map"></div>
+        <div class="action-zone">
+            <p style="color: #cbd5e1; font-size: 14px; margin-bottom: 5px;">Initialize remote monitoring workspace pipelines:</p>
+            <a href="dashboard.html" class="btn-primary">Launch Live Tracking Map</a>
         </div>
+
+        <footer>
+            Department of Electrical and Electronics Engineering • Kenyatta University Final Year Project
+        </footer>
     </div>
 
-    <script>
-        // Initialize Map Object
-        var map = L.map('map').setView([-1.1812, 36.9298], 15); 
-
-        // UNBLOCKED FORMULA: Using OpenStreetMap tiles served through the reliable CARTO CDN framework 
-        // This structural format avoids strict tile usage policy blockages for local files
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-            attribution: '© OpenStreetMap contributors, © CARTO',
-            subdomains: 'abcd',
-            maxZoom: 20
-        }).addTo(map);
-
-        // Define Telematics Marker Blip
-        var vehicleMarker = L.circleMarker([0, 0], {
-            color: '#0284c7',
-            fillColor: '#38bdf8',
-            fillOpacity: 0.9,
-            radius: 12,
-            weight: 3
-        }).addTo(map);
-
-        // DIRECT DATABASE LINKED API GATEWAY URL
-        const CLOUD_API_GATEWAY = "https://script.google.com/macros/s/AKfycbyFK__kDVXRHFmYMP6Fki9kNtRFcfSQWpx-IaNrQefgNlagDR8emINKXZuxKYz8LDiC/exec";
-
-        function pollCloudTelemetry() {
-            fetch(CLOUD_API_GATEWAY)
-                .then(response => response.json())
-                .then(telemetry => {
-                    if (telemetry && telemetry.latitude && telemetry.longitude) {
-                        var positionVector = [telemetry.latitude, telemetry.longitude];
-                        
-                        // Dynamically relocate the vehicle position blip
-                        vehicleMarker.setLatLng(positionVector);
-                        
-                        // Formats and displays the absolute latest time-series snapshot log entry
-                        if (telemetry.serverTime) {
-                            var logDate = new Date(telemetry.serverTime);
-                            document.getElementById('timestampValue').innerText = logDate.toLocaleTimeString() + " (" + logDate.toLocaleDateString() + ")";
-                        }
-                        
-                        document.getElementById('speedValue').innerText = Number(telemetry.vehicleSpeed).toFixed(1);
-                        document.getElementById('behaviorValue').innerText = telemetry.driverBehavior;
-                        document.getElementById('coordValue').innerText = telemetry.latitude.toFixed(5) + ", " + telemetry.longitude.toFixed(5);
-                        
-                        // Alarm Threshold Visual Adjustments
-                        var speedCard = document.getElementById('speedCard');
-                        if (telemetry.violationFlag === 1 || telemetry.vehicleSpeed > 60) {
-                            speedCard.classList.add('alarm');
-                        } else {
-                            speedCard.classList.remove('alarm');
-                        }
-
-                        var behaviorCard = document.getElementById('behaviorCard');
-                        if (telemetry.driverBehavior !== "NORMAL") {
-                            behaviorCard.classList.add('alarm');
-                        } else {
-                            behaviorCard.classList.remove('alarm');
-                        }
-
-                        // AUTOSCROLL SELECTION OPTION LOGIC
-                        var isAutoCenterEnabled = document.getElementById('autoCenterToggle').checked;
-                        if (isAutoCenterEnabled) {
-                            map.panTo(positionVector);
-                        }
-                    }
-                })
-                .catch(err => console.error("Database Synchronisation Fault: ", err));
-        }
-
-        // Establish Standard Database Polling Loop (5s Interval)
-        setInterval(pollCloudTelemetry, 5000);
-        pollCloudTelemetry(); 
-    </script>
 </body>
 </html>
